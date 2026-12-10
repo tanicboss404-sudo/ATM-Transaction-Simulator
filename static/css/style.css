@@ -1,0 +1,435 @@
+/* ==========================================================================
+   VERTEX APEX BANK - Modern Fintech Banking Dashboard Stylesheet
+   Theme: Navy Blue, White, Emerald Green, Soft Red
+   ========================================================================== */
+
+:root {
+  --navy-dark: #0a192f;
+  --navy-primary: #0f172a;
+  --navy-surface: #1e293b;
+  --navy-border: #334155;
+  --bg-main: #f8fafc;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --emerald-primary: #10b981;
+  --emerald-hover: #059669;
+  --emerald-soft: #ecfdf5;
+  --emerald-border: #a7f3d0;
+  --emerald-text: #065f46;
+  --red-primary: #ef4444;
+  --red-hover: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+  --red-text: #991b1b;
+  --blue-primary: #2563eb;
+  --blue-soft: #eff6ff;
+  --blue-text: #1e40af;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --shadow-subtle: 0 2px 12px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.07);
+  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --transition-fast: all 0.2s ease-in-out;
+}
+
+/* --------------------------------------------------------------------------
+   GLOBAL BASE STYLES
+   -------------------------------------------------------------------------- */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   NAVBAR & HEADER
+   -------------------------------------------------------------------------- */
+.navbar-fintech {
+  background-color: var(--navy-dark) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.brand-icon-box {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #1e3a5f, #0f172a);
+  color: #64ffda;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+}
+
+.user-avatar-badge {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--emerald-primary), var(--emerald-hover));
+  color: #ffffff;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+}
+
+.status-indicator-pill {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* --------------------------------------------------------------------------
+   VIRTUAL DEBIT CARD (FINTECH LUXURY EMBOSSED LOOK)
+   -------------------------------------------------------------------------- */
+.debit-card-widget {
+  background: linear-gradient(135deg, #0a192f 0%, #172a45 50%, #1e3a5f 100%);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.6rem;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(10, 25, 47, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: var(--transition-fast);
+}
+
+.debit-card-widget:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(10, 25, 47, 0.45);
+}
+
+.debit-card-chip {
+  width: 40px;
+  height: 30px;
+  background: linear-gradient(135deg, #ffd700, #b8860b);
+  border-radius: 6px;
+  display: inline-block;
+  border: 1px solid #d4af37;
+  position: relative;
+}
+
+.debit-card-chip::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.card-number-display {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 1.15rem;
+  letter-spacing: 2px;
+  color: #e2e8f0;
+}
+
+.card-balance-figure {
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   MODERN DASHBOARD CARDS
+   -------------------------------------------------------------------------- */
+.fintech-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-subtle);
+  transition: var(--transition-fast);
+}
+
+.fintech-card:hover {
+  box-shadow: var(--shadow-card);
+}
+
+.card-header-clean {
+  background: transparent;
+  border-bottom: 1px solid var(--card-border);
+  padding: 1rem 1.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   KPI METRIC STAT CARDS
+   -------------------------------------------------------------------------- */
+.kpi-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-subtle);
+  transition: var(--transition-fast);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.kpi-deposit .kpi-icon-badge {
+  background-color: var(--emerald-soft);
+  color: var(--emerald-primary);
+  border: 1px solid var(--emerald-border);
+}
+
+.kpi-withdraw .kpi-icon-badge {
+  background-color: var(--red-soft);
+  color: var(--red-primary);
+  border: 1px solid var(--red-border);
+}
+
+.kpi-transactions .kpi-icon-badge {
+  background-color: var(--blue-soft);
+  color: var(--blue-primary);
+  border: 1px solid #bfdbfe;
+}
+
+/* --------------------------------------------------------------------------
+   TRANSACTION INPUT & PRESET BUTTONS
+   -------------------------------------------------------------------------- */
+.amount-input-group {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  transition: var(--transition-fast);
+}
+
+.amount-input-group:focus-within {
+  border-color: var(--blue-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.amount-input-group .input-group-text {
+  background-color: #f1f5f9;
+  border: none;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--navy-primary);
+}
+
+.amount-input-group .form-control {
+  border: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--navy-primary);
+  background-color: #ffffff;
+}
+
+.amount-input-group .form-control:focus {
+  box-shadow: none;
+}
+
+.preset-chip-btn {
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  transition: var(--transition-fast);
+}
+
+.preset-chip-btn:hover {
+  background-color: #e2e8f0;
+  color: var(--navy-primary);
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   ACTION SECTIONS (DEPOSIT & WITHDRAW)
+   -------------------------------------------------------------------------- */
+.action-box-deposit {
+  background-color: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+}
+
+.action-box-withdraw {
+  background-color: var(--red-soft);
+  border: 1px solid var(--red-border);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+}
+
+.btn-emerald {
+  background-color: var(--emerald-primary);
+  border-color: var(--emerald-primary);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-fast);
+}
+
+.btn-emerald:hover {
+  background-color: var(--emerald-hover);
+  border-color: var(--emerald-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-red {
+  background-color: var(--red-primary);
+  border-color: var(--red-primary);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-fast);
+}
+
+.btn-red:hover {
+  background-color: var(--red-hover);
+  border-color: var(--red-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   TABLE STYLING
+   -------------------------------------------------------------------------- */
+.fintech-table th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #e2e8f0;
+  padding: 0.85rem 1rem;
+}
+
+.fintech-table td {
+  padding: 0.85rem 1rem;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.fintech-table tbody tr {
+  transition: var(--transition-fast);
+}
+
+.fintech-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.fintech-table tbody tr:nth-of-type(even) {
+  background-color: rgba(248, 250, 252, 0.6);
+}
+
+/* Transaction Type Badges */
+.badge-type-deposit {
+  background-color: var(--emerald-soft);
+  color: var(--emerald-text);
+  border: 1px solid var(--emerald-border);
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+.badge-type-withdraw {
+  background-color: var(--red-soft);
+  color: var(--red-text);
+  border: 1px solid var(--red-border);
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+.badge-type-check {
+  background-color: var(--blue-soft);
+  color: var(--blue-text);
+  border: 1px solid #bfdbfe;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+.badge-type-opening {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+}
+
+/* --------------------------------------------------------------------------
+   STATEMENT RECEIPT STYLING & PRINT MEDIA
+   -------------------------------------------------------------------------- */
+.receipt-wrapper {
+  background: #ffffff;
+  max-width: 680px;
+  margin: 2rem auto;
+  padding: 2.5rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hover);
+  border: 1px solid var(--card-border);
+}
+
+.receipt-header-divider {
+  border-top: 2px dashed #cbd5e1;
+  margin: 1.25rem 0;
+}
+
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .receipt-wrapper {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   FOOTER
+   -------------------------------------------------------------------------- */
+footer {
+  background-color: #ffffff;
+  border-top: 1px solid var(--card-border);
+  padding: 1.25rem 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
