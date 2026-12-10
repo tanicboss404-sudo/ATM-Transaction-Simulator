@@ -1,8 +1,8 @@
-# 🏦 Vertex Apex Bank — Automated ATM Transaction Simulator (Web Application)
+# 🏦 Vertex Apex Bank — Automated ATM Transaction Simulator (Frontend Demo)
 
-A complete, modern, and responsive **Fintech ATM Web Application** built with **Python (Flask)**, **SQLite3**, **HTML5**, **CSS3**, **Bootstrap 5**, and **Vanilla JavaScript**. 
+A complete, modern, and responsive **Frontend-Only ATM Demo Web Application** built with **HTML5**, **CSS3**, **Bootstrap 5**, **Vanilla JavaScript (localStorage)**, and **Python (Flask)** for serving pages and static assets.
 
-This project converts the traditional desktop ATM simulator into a browser-based online banking dashboard while demonstrating core Python syllabus concepts (variables, nested conditionals, while-loops with break statements, functions, lists/dictionaries, exception handling, and database transactions).
+> **Disclaimer**: This is a college mini-project frontend demonstration, not a real banking system. Each visitor's demo balance and transaction history are stored independently in their own browser's `localStorage`.
 
 ---
 
@@ -20,26 +20,25 @@ This project converts the traditional desktop ATM simulator into a browser-based
 1. **Fintech Dashboard**:
    - Primary Account Holder: **Nyan Mondal**
    - Account Number: **XXXX-XXXX-4892**
-   - Starting Sample Balance: **₹ 10,000.00**
+   - Starting Demo Balance: **₹ 10,000.00** (independent per visitor browser via `localStorage`)
 2. **Instant Deposit**:
-   - Positive amount validation.
+   - Positive amount validation (rejects zero, negative, and non-numeric values).
    - Enforces maximum ATM single deposit limit (₹ 2,00,000).
-   - Atomic database update & balance recalculation.
+   - Updates balance, KPIs, passbook, and `localStorage` immediately.
 3. **Cash Withdrawal**:
    - Enforces minimum ATM denomination (₹ 100).
    - Strict overdraft prevention: rejects withdrawals exceeding current balance.
    - Confirmation prompt before cash dispensation.
-4. **Live Transaction Activity Passbook**:
+4. **Refresh / Check Balance**:
+   - Reloads current balance and transaction statistics directly from `localStorage` without any server database writes.
+5. **Live Transaction Activity Passbook**:
    - Tabular history showing Transaction ID, Timestamp, Type, Amount (₹), and Resulting Balance (₹).
-   - Color-coded transaction badges (Emerald for Deposits, Soft Red for Withdrawals, Blue for Balance Checks).
-5. **Printable Mini-Statement Receipt (`/statement`)**:
-   - Official transaction summary receipt page with session totals and print-optimized CSS (`@media print`).
+   - Color-coded transaction badges (Emerald for Deposits, Soft Red for Withdrawals).
+6. **Printable Mini-Statement Receipt (`/statement`)**:
+   - Official transaction summary receipt page hydrated from `localStorage` with print-optimized CSS (`@media print`).
    - One-click PDF save / physical print.
-6. **Real-time KPI Metrics**:
-   - Total Deposited, Total Withdrawn, and Total Transactions count.
-   - Dynamically calculated using a Python `while` loop with a `break` statement.
-7. **Demo Reset Action**:
-   - Restores the account to initial ₹ 10,000 balance for demonstration purposes.
+7. **Reset Demo Action**:
+   - Restores the visitor's `localStorage` demo balance back to ₹ 10,000.00 with confirmation.
 
 ---
 
@@ -48,10 +47,8 @@ This project converts the traditional desktop ATM simulator into a browser-based
 ```text
 ATM-Transaction-Simulator/
 │
-├── app.py                  # Flask Web Server, routes, and REST endpoints
-├── database.py             # SQLite3 layer, atomic transactions, business logic
+├── app.py                  # Lightweight Flask server serving templates & static assets
 ├── requirements.txt        # Production dependencies (Flask, gunicorn)
-├── atm_bank.db             # Auto-generated SQLite database file
 │
 ├── templates/
 │   ├── index.html          # Main responsive fintech banking dashboard
@@ -61,10 +58,10 @@ ATM-Transaction-Simulator/
 │   ├── css/
 │   │   └── style.css       # Custom fintech styles, themes, and print media
 │   ├── js/
-│   │   └── script.js       # Client validation, AJAX fetch engine, and live DOM updates
+│   │   └── script.js       # Frontend ATM engine (validation, localStorage, live DOM)
 │   └── images/             # Static graphics and icons
 │
-└── README.md               # Complete documentation and deployment guide
+└── README.md               # Documentation and deployment guide
 ```
 
 ---
@@ -111,9 +108,22 @@ http://127.0.0.1:5000
 
 ---
 
-## ☁️ Deployment Guide (Render / Cloud Platforms)
+## 🌐 Live Production Website
 
-This application is configured for deployment on [Render](https://render.com) or any container/PaaS cloud host.
+- **Live URL**: [https://atm-transaction-simulator.vercel.app/](https://atm-transaction-simulator.vercel.app/)
+
+---
+
+## ☁️ Deployment Guide (Vercel & Render)
+
+### Deploying on Vercel (Current Production Host)
+
+This application runs cleanly on **Vercel** with zero server-side database writes:
+
+1. **Push updates to GitHub (`main` branch)** — Vercel automatically triggers a new build and deploys to [atm-transaction-simulator.vercel.app](https://atm-transaction-simulator.vercel.app/).
+2. **Multi-Device / Multi-Visitor Isolation**:
+   - No backend SQLite writes are executed on Vercel, avoiding read-only filesystem errors.
+   - Every visitor's balance, KPI totals, and transaction passbook are stored independently inside their own browser's `localStorage`.
 
 ### Deploying on Render (Web Service)
 
@@ -125,7 +135,7 @@ This application is configured for deployment on [Render](https://render.com) or
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `gunicorn app:app`
 5. **Environment Variables**:
-   - `SECRET_KEY`: Set to any long random string (e.g. `your-super-secret-key-12345`).
+   - `SECRET_KEY`: Set to any long random string.
    - `FLASK_DEBUG`: `False`
    - `PORT`: Automatically assigned by Render (handled dynamically in `app.py`).
 6. Click **Deploy Web Service**. Your ATM simulator website will be live with a secure `https://` URL!

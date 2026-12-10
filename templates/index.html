@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Vertex Apex Bank — Automated ATM Transaction Simulator and Digital Banking Dashboard" />
   <title>Vertex Apex Bank — Modern Fintech ATM Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a192f'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='50' fill='%2310b981'>VA</text></svg>" />
 
   <!-- Google Fonts (Inter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,7 +27,7 @@
   <nav class="navbar navbar-expand-lg navbar-fintech shadow-sm">
     <div class="container-fluid px-lg-4">
       <!-- Brand Logo & Title -->
-      <a class="navbar-brand d-flex align-items-center text-white" href="/">
+      <a class="navbar-brand d-flex align-items-center text-white" href="{{ url_for('dashboard') }}">
         <div class="brand-icon-box me-3">
           <i class="bi bi-bank"></i>
         </div>
@@ -53,7 +55,7 @@
         </div>
 
         <!-- Statement Link -->
-        <a href="/statement" class="btn btn-sm btn-outline-light rounded-pill px-3 d-none d-sm-inline-flex align-items-center">
+        <a href="{{ url_for('mini_statement') }}" class="btn btn-sm btn-outline-light rounded-pill px-3 d-none d-sm-inline-flex align-items-center">
           <i class="bi bi-receipt me-1"></i> Statement
         </a>
 
@@ -186,7 +188,7 @@
 
               <!-- Section A: Deposit Section (Emerald Accent) -->
               <div class="action-box-deposit">
-                <form id="depositForm" action="/deposit" method="POST">
+                <form id="depositForm" action="#" method="POST" novalidate>
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
                       <div class="fw-bold text-success d-flex align-items-center small">
@@ -205,7 +207,7 @@
 
               <!-- Section B: Withdraw Section (Soft Red Accent) -->
               <div class="action-box-withdraw">
-                <form id="withdrawForm" action="/withdraw" method="POST">
+                <form id="withdrawForm" action="#" method="POST" novalidate>
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
                       <div class="fw-bold text-danger d-flex align-items-center small">
@@ -307,7 +309,7 @@
                 <span class="badge bg-light text-secondary border px-2 py-1 small">
                   Auto-Synchronized
                 </span>
-                <a href="/statement" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <a href="{{ url_for('mini_statement') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                   <i class="bi bi-printer me-1"></i> Print Receipt
                 </a>
               </div>
@@ -369,13 +371,13 @@
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="text-muted small">
               <i class="bi bi-shield-fill-check text-success me-1"></i>
-              Transactions processed atomically via SQLite database.
+              Frontend ATM Demo &bull; Independent data stored locally in your browser.
             </div>
             <div class="d-flex gap-2">
               <button id="checkBalanceBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                 <i class="bi bi-arrow-repeat me-1"></i> Refresh Balance
               </button>
-              <a href="/statement" class="btn btn-sm btn-dark rounded-pill px-3">
+              <a href="{{ url_for('mini_statement') }}" class="btn btn-sm btn-dark rounded-pill px-3">
                 <i class="bi bi-file-earmark-text me-1"></i> View Mini-Statement
               </a>
             </div>
@@ -395,7 +397,7 @@
         <strong>VERTEX APEX BANK</strong> &copy; 2026. Automated ATM Transaction Simulator.
       </div>
       <div class="text-muted small">
-        Flask & SQLite Architecture &bull; College Python Practical Project
+        Frontend Demo (Browser LocalStorage) &bull; College Python Mini Project
       </div>
     </div>
   </footer>

@@ -1,13 +1,129 @@
 /**
  * ==============================================================================
- * VERTEX APEX BANK - Frontend JavaScript Engine (Vanilla JS)
- * Handles client-side validation, AJAX API transactions, dynamic UI updates,
- * quick preset chips, and notification alerts.
+ * VERTEX APEX BANK - Frontend-Only ATM Demo Engine (Vanilla JS + localStorage)
+ * College Mini Project Demonstration (Not a real banking system)
+ *
+ * Manages all ATM operations purely in the visitor's browser using localStorage:
+ *   - Initial ₹ 10,000.00 demo balance per visitor browser
+ *   - Deposit validation & instant credit
+ *   - Withdrawal validation (min ₹ 100, overdraft check, confirmation)
+ *   - Refresh / Check Balance from localStorage
+ *   - Live Transaction Passbook & Printable Mini-Statement Receipt hydration
+ *   - Reset Demo with confirmation
  * ==============================================================================
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Elements
+  // ----------------------------------------------------------------------------
+  // 1. CONSTANTS & STORAGE CONFIGURATION
+  // ----------------------------------------------------------------------------
+  const STORAGE_KEY = "vertex_apex_atm_demo_v1";
+  const INITIAL_BALANCE = 10000.0;
+  const MAX_SINGLE_DEPOSIT = 200000.0;
+  const MIN_WITHDRAWAL = 100.0;
+
+  // Format date & time as DD-MM-YYYY HH:MM:SS
+  function getCurrentTimestamp() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return (
+      `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()} ` +
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+    );
+  }
+
+  // Round to 2 decimal places to avoid floating-point drift
+  function roundCurrency(value) {
+    return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  }
+
+  // Format number as Indian Rupee (₹ 10,000.00)
+  function formatCurrency(val) {
+    const num = Number(val) || 0;
+    return (
+      "₹ " +
+      num.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })
+    );
+  }
+
+  // Create fresh initial demo state for a new visitor or after Reset Demo
+  function createDefaultState() {
+    return {
+      accountHolder: "Nyan Mondal",
+      accountNumber: "XXXX-XXXX-4892",
+      balance: INITIAL_BALANCE,
+      totalDeposited: 0.0,
+      totalWithdrawn: 0.0,
+      totalTransactions: 1,
+      nextTxId: 2,
+      transactions: [
+        {
+          id: 1,
+          type: "Opening Balance",
+          amount: 0.0,
+          balance_after: INITIAL_BALANCE,
+          timestamp: getCurrentTimestamp()
+        }
+      ]
+    };
+  }
+
+  // Save state safely to browser localStorage
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.error("Failed to save demo state to localStorage:", err);
+      showAlert("Browser storage is unavailable or full. Changes may not persist.", "warning");
+    }
+  }
+
+  // Load state safely from browser localStorage (initializes if missing/corrupt)
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const fresh = createDefaultState();
+        saveState(fresh);
+        return fresh;
+      }
+
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        typeof parsed.balance !== "number" ||
+        !Array.isArray(parsed.transactions)
+      ) {
+        const fresh = createDefaultState();
+        saveState(fresh);
+        return fresh;
+      }
+
+      // Normalize required fields
+      return {
+        accountHolder: parsed.accountHolder || "Nyan Mondal",
+        accountNumber: parsed.accountNumber || "XXXX-XXXX-4892",
+        balance: roundCurrency(parsed.balance),
+        totalDeposited: roundCurrency(parsed.totalDeposited || 0),
+        totalWithdrawn: roundCurrency(parsed.totalWithdrawn || 0),
+        totalTransactions: Number(parsed.totalTransactions) || parsed.transactions.length,
+        nextTxId: Number(parsed.nextTxId) || parsed.transactions.length + 1,
+        transactions: parsed.transactions
+      };
+    } catch (err) {
+      console.warn("Corrupted localStorage data detected; resetting demo state:", err);
+      const fresh = createDefaultState();
+      saveState(fresh);
+      return fresh;
+    }
+  }
+
+  // ----------------------------------------------------------------------------
+  // 2. DASHBOARD DOM REFERENCES & UI RENDERERS
+  // ----------------------------------------------------------------------------
   const amountInput = document.getElementById("amountInput");
   const clearInputBtn = document.getElementById("clearInputBtn");
   const depositForm = document.getElementById("depositForm");
@@ -22,16 +138,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const statWithdrawVal = document.getElementById("statWithdrawVal");
   const statTxCountVal = document.getElementById("statTxCountVal");
   const transactionsTableBody = document.getElementById("transactionsTableBody");
-  const emptyTxRow = document.getElementById("emptyTxRow");
 
-  // Format number as Indian Rupee (₹ 10,000.00)
-  function formatCurrency(val) {
-    const num = Number(val) || 0;
-    return "₹ " + num.toLocaleString("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-  }
+  // Statement page DOM references (present on /statement)
+  const statementGeneratedAt = document.getElementById("statementGeneratedAt");
+  const statementHolderName = document.getElementById("statementHolderName");
+  const statementAccountNumber = document.getElementById("statementAccountNumber");
+  const statementTotalDeposited = document.getElementById("statementTotalDeposited");
+  const statementTotalWithdrawn = document.getElementById("statementTotalWithdrawn");
+  const statementCurrentBalance = document.getElementById("statementCurrentBalance");
+  const statementTableBody = document.getElementById("statementTableBody");
 
   // Display modern dismissible alert notification
   function showAlert(message, type = "info") {
@@ -56,58 +171,24 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     `;
 
-    // Smooth scroll into view if out of viewport
     alertContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  // Quick preset amount buttons
-  document.querySelectorAll(".preset-chip-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const val = btn.getAttribute("data-amount");
-      if (val && amountInput) {
-        amountInput.value = val;
-        amountInput.focus();
-      }
-    });
-  });
-
-  // Clear input button
-  if (clearInputBtn && amountInput) {
-    clearInputBtn.addEventListener("click", () => {
-      amountInput.value = "";
-      amountInput.focus();
-    });
-  }
-
-  // Helper to update all live balance & KPI metrics on dashboard
-  function updateDashboardUI(data) {
-    if (data.new_balance !== undefined || data.current_balance !== undefined) {
-      const bal = data.new_balance !== undefined ? data.new_balance : data.current_balance;
-      const formatted = formatCurrency(bal);
-      if (balanceDisplay) balanceDisplay.textContent = formatted;
-      if (cardBalancePreview) cardBalancePreview.textContent = formatted;
-    }
-
-    if (data.kpis) {
-      if (statDepositVal) statDepositVal.textContent = formatCurrency(data.kpis.total_deposited);
-      if (statWithdrawVal) statWithdrawVal.textContent = formatCurrency(data.kpis.total_withdrawn);
-      if (statTxCountVal) statTxCountVal.textContent = data.kpis.total_count;
-    }
-
-    // Refresh transaction table if transactions list provided
-    if (data.transactions && transactionsTableBody) {
-      renderTransactionsTable(data.transactions);
-    }
-  }
-
-  // Render transactions dynamically into table
+  // Render transactions dynamically into the Dashboard Passbook Table
   function renderTransactionsTable(transactions) {
+    if (!transactionsTableBody) return;
+
     if (!transactions || transactions.length === 0) {
-      if (emptyTxRow) emptyTxRow.style.display = "";
+      transactionsTableBody.innerHTML = `
+        <tr id="emptyTxRow">
+          <td colspan="5" class="text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-2 d-block mb-1 text-secondary"></i>
+            No transactions recorded yet in this session.
+          </td>
+        </tr>
+      `;
       return;
     }
-
-    if (emptyTxRow) emptyTxRow.style.display = "none";
 
     let html = "";
     transactions.forEach((tx) => {
@@ -143,163 +224,274 @@ document.addEventListener("DOMContentLoaded", () => {
     transactionsTableBody.innerHTML = html;
   }
 
-  // Deposit Form Submission (AJAX with fallback)
-  if (depositForm) {
-    depositForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const amountVal = amountInput ? amountInput.value.trim() : "";
+  // Update all live balance, KPI metrics, and passbook on the main dashboard
+  function updateDashboardUI(state) {
+    const formattedBalance = formatCurrency(state.balance);
+    if (balanceDisplay) balanceDisplay.textContent = formattedBalance;
+    if (cardBalancePreview) cardBalancePreview.textContent = formattedBalance;
 
-      if (!amountVal || isNaN(amountVal) || Number(amountVal) <= 0) {
-        showAlert("Please enter a valid positive numerical amount to deposit.", "danger");
-        return;
+    if (statDepositVal) statDepositVal.textContent = formatCurrency(state.totalDeposited);
+    if (statWithdrawVal) statWithdrawVal.textContent = formatCurrency(state.totalWithdrawn);
+    if (statTxCountVal) statTxCountVal.textContent = String(state.totalTransactions);
+
+    renderTransactionsTable(state.transactions);
+  }
+
+  // Render the Printable Mini-Statement Receipt page (/statement) from localStorage
+  function renderMiniStatementUI(state) {
+    if (!statementTableBody) return;
+
+    if (statementGeneratedAt) statementGeneratedAt.textContent = getCurrentTimestamp();
+    if (statementHolderName) statementHolderName.textContent = state.accountHolder;
+    if (statementAccountNumber) statementAccountNumber.textContent = state.accountNumber;
+    if (statementTotalDeposited) statementTotalDeposited.textContent = formatCurrency(state.totalDeposited);
+    if (statementTotalWithdrawn) statementTotalWithdrawn.textContent = formatCurrency(state.totalWithdrawn);
+    if (statementCurrentBalance) statementCurrentBalance.textContent = formatCurrency(state.balance);
+
+    if (!state.transactions || state.transactions.length === 0) {
+      statementTableBody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center py-3 text-muted small">No transactions recorded yet.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = "";
+    state.transactions.forEach((tx) => {
+      let typeTextClass = "text-primary";
+      let amountTextClass = "text-secondary";
+      let amountFormatted = "—";
+
+      if (tx.type === "Deposit") {
+        typeTextClass = "text-success";
+        amountTextClass = "text-success";
+        amountFormatted = "+ " + formatCurrency(tx.amount);
+      } else if (tx.type === "Withdrawal") {
+        typeTextClass = "text-danger";
+        amountTextClass = "text-danger";
+        amountFormatted = "- " + formatCurrency(tx.amount);
       }
 
-      const submitBtn = depositForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn ? submitBtn.innerHTML : "";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Processing...`;
+      html += `
+        <tr>
+          <td class="text-muted font-monospace small">#${String(tx.id).padStart(3, "0")}</td>
+          <td class="small text-muted">${tx.timestamp}</td>
+          <td>
+            <span class="fw-semibold small ${typeTextClass}">${tx.type}</span>
+          </td>
+          <td class="text-end fw-bold small ${amountTextClass}">${amountFormatted}</td>
+          <td class="text-end fw-semibold small font-monospace">${formatCurrency(tx.balance_after)}</td>
+        </tr>
+      `;
+    });
+
+    statementTableBody.innerHTML = html;
+  }
+
+  // ----------------------------------------------------------------------------
+  // 3. INITIALIZE PAGE FROM LOCALSTORAGE
+  // ----------------------------------------------------------------------------
+  const initialState = loadState();
+  updateDashboardUI(initialState);
+  renderMiniStatementUI(initialState);
+
+  // Sync across tabs if user keeps dashboard & statement open in same browser
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY) {
+      const updated = loadState();
+      updateDashboardUI(updated);
+      renderMiniStatementUI(updated);
+    }
+  });
+
+  // ----------------------------------------------------------------------------
+  // 4. INPUT CONTROLS & QUICK PRESET CHIPS
+  // ----------------------------------------------------------------------------
+  document.querySelectorAll(".preset-chip-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.getAttribute("data-amount");
+      if (val && amountInput) {
+        amountInput.value = val;
+        amountInput.focus();
       }
+    });
+  });
 
-      try {
-        const response = await fetch("/deposit", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Requested-With": "XMLHttpRequest"
-          },
-          body: JSON.stringify({ amount: amountVal })
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-          showAlert(data.message, "success");
-          updateDashboardUI(data);
-          if (amountInput) amountInput.value = "";
-        } else {
-          showAlert(data.message || "Failed to complete deposit.", "danger");
-        }
-      } catch (err) {
-        // In case of network error, fallback to traditional form submit
-        console.warn("AJAX failed, falling back to form submit:", err);
-        depositForm.submit();
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = originalText;
-        }
-      }
+  if (clearInputBtn && amountInput) {
+    clearInputBtn.addEventListener("click", () => {
+      amountInput.value = "";
+      amountInput.focus();
     });
   }
 
-  // Withdraw Form Submission (AJAX with confirmation & fallback)
-  if (withdrawForm) {
-    withdrawForm.addEventListener("submit", async (e) => {
+  // ----------------------------------------------------------------------------
+  // 5. DEPOSIT FUNDS (Pure Frontend + localStorage)
+  // ----------------------------------------------------------------------------
+  if (depositForm) {
+    depositForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const amountVal = amountInput ? amountInput.value.trim() : "";
+      const rawVal = amountInput ? amountInput.value.trim() : "";
 
-      if (!amountVal || isNaN(amountVal) || Number(amountVal) <= 0) {
-        showAlert("Please enter a valid positive numerical amount to withdraw.", "danger");
+      if (rawVal === "" || isNaN(rawVal)) {
+        showAlert("Please enter a valid numerical amount to deposit.", "danger");
         return;
       }
 
-      if (Number(amountVal) < 100) {
+      const amount = roundCurrency(parseFloat(rawVal));
+
+      if (amount <= 0) {
+        showAlert(
+          amount === 0
+            ? "Deposit amount cannot be zero."
+            : "Deposit amount cannot be negative.",
+          "danger"
+        );
+        return;
+      }
+
+      if (amount > MAX_SINGLE_DEPOSIT) {
+        showAlert("Maximum deposit limit per ATM transaction is ₹ 2,00,000.", "danger");
+        return;
+      }
+
+      const state = loadState();
+      state.balance = roundCurrency(state.balance + amount);
+      state.totalDeposited = roundCurrency(state.totalDeposited + amount);
+      state.totalTransactions += 1;
+
+      state.transactions.unshift({
+        id: state.nextTxId,
+        type: "Deposit",
+        amount: amount,
+        balance_after: state.balance,
+        timestamp: getCurrentTimestamp()
+      });
+      state.nextTxId += 1;
+
+      saveState(state);
+      updateDashboardUI(state);
+      if (amountInput) amountInput.value = "";
+
+      showAlert(
+        `${formatCurrency(amount)} deposited successfully! Updated Balance: ${formatCurrency(state.balance)}`,
+        "success"
+      );
+    });
+  }
+
+  // ----------------------------------------------------------------------------
+  // 6. WITHDRAW CASH (Pure Frontend + localStorage)
+  // ----------------------------------------------------------------------------
+  if (withdrawForm) {
+    withdrawForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawVal = amountInput ? amountInput.value.trim() : "";
+
+      if (rawVal === "" || isNaN(rawVal)) {
+        showAlert("Please enter a valid numerical amount to withdraw.", "danger");
+        return;
+      }
+
+      const amount = roundCurrency(parseFloat(rawVal));
+
+      if (amount <= 0) {
+        showAlert(
+          amount === 0
+            ? "Withdrawal amount cannot be zero."
+            : "Withdrawal amount cannot be negative.",
+          "danger"
+        );
+        return;
+      }
+
+      if (amount < MIN_WITHDRAWAL) {
         showAlert("Minimum withdrawal amount at this ATM is ₹ 100.", "warning");
         return;
       }
 
-      // Confirmation before dispensing cash
+      const state = loadState();
+
+      if (amount > state.balance) {
+        showAlert(
+          `Transaction Declined: Insufficient balance! Current Balance is ${formatCurrency(state.balance)}.`,
+          "danger"
+        );
+        return;
+      }
+
       const confirmed = window.confirm(
-        `Confirm Cash Withdrawal:\nAre you sure you want to withdraw ₹ ${Number(amountVal).toLocaleString("en-IN", { minimumFractionDigits: 2 })}?`
+        `Confirm Cash Withdrawal:\nAre you sure you want to withdraw ${formatCurrency(amount)}?`
       );
       if (!confirmed) return;
 
-      const submitBtn = withdrawForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn ? submitBtn.innerHTML : "";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Dispensing...`;
-      }
+      state.balance = roundCurrency(state.balance - amount);
+      state.totalWithdrawn = roundCurrency(state.totalWithdrawn + amount);
+      state.totalTransactions += 1;
 
-      try {
-        const response = await fetch("/withdraw", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Requested-With": "XMLHttpRequest"
-          },
-          body: JSON.stringify({ amount: amountVal })
-        });
+      state.transactions.unshift({
+        id: state.nextTxId,
+        type: "Withdrawal",
+        amount: amount,
+        balance_after: state.balance,
+        timestamp: getCurrentTimestamp()
+      });
+      state.nextTxId += 1;
 
-        const data = await response.json();
+      saveState(state);
+      updateDashboardUI(state);
+      if (amountInput) amountInput.value = "";
 
-        if (response.ok && data.success) {
-          showAlert(data.message, "success");
-          updateDashboardUI(data);
-          if (amountInput) amountInput.value = "";
-        } else {
-          showAlert(data.message || "Transaction declined.", "danger");
-        }
-      } catch (err) {
-        console.warn("AJAX failed, falling back to form submit:", err);
-        withdrawForm.submit();
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = originalText;
-        }
-      }
+      showAlert(
+        `Please collect your cash: ${formatCurrency(amount)}. Remaining Balance: ${formatCurrency(state.balance)}`,
+        "success"
+      );
     });
   }
 
-  // Check Balance Handler
-  async function triggerCheckBalance() {
-    try {
-      const response = await fetch("/check-balance", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Requested-With": "XMLHttpRequest"
-        }
-      });
-      const data = await response.json();
-      if (data.success) {
-        showAlert(data.message, "info");
-        updateDashboardUI(data);
-      }
-    } catch (err) {
-      console.error("Check balance error:", err);
-    }
+  // ----------------------------------------------------------------------------
+  // 7. REFRESH / CHECK BALANCE (Reloads directly from localStorage, zero DB writes)
+  // ----------------------------------------------------------------------------
+  function handleRefreshBalance(messagePrefix) {
+    const state = loadState();
+    updateDashboardUI(state);
+    showAlert(
+      `${messagePrefix} Current available balance is ${formatCurrency(state.balance)}.`,
+      "info"
+    );
   }
 
-  if (checkBalanceBtn) checkBalanceBtn.addEventListener("click", triggerCheckBalance);
-  if (checkBalanceBtnCard) checkBalanceBtnCard.addEventListener("click", triggerCheckBalance);
+  if (checkBalanceBtn) {
+    checkBalanceBtn.addEventListener("click", () => {
+      handleRefreshBalance("Balance refreshed from browser storage.");
+    });
+  }
 
-  // Demo Reset Account Handler
+  if (checkBalanceBtnCard) {
+    checkBalanceBtnCard.addEventListener("click", () => {
+      handleRefreshBalance("Account verified.");
+    });
+  }
+
+  // ----------------------------------------------------------------------------
+  // 8. RESET DEMO (Restores ₹ 10,000.00 initial demo state in localStorage)
+  // ----------------------------------------------------------------------------
   if (resetAccountBtn) {
-    resetAccountBtn.addEventListener("click", async () => {
+    resetAccountBtn.addEventListener("click", () => {
       const confirmed = window.confirm(
-        "Reset Demo Account:\nAre you sure you want to reset your account balance back to ₹ 10,000 and clear session history?"
+        "Reset Demo Account:\nAre you sure you want to reset your account balance back to ₹ 10,000.00 and clear session history?"
       );
       if (!confirmed) return;
 
-      try {
-        const response = await fetch("/reset", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Requested-With": "XMLHttpRequest"
-          }
-        });
-        const data = await response.json();
-        if (data.success) {
-          showAlert(data.message, "success");
-          window.location.reload();
-        }
-      } catch (err) {
-        console.error("Reset error:", err);
-      }
+      const freshState = createDefaultState();
+      saveState(freshState);
+      updateDashboardUI(freshState);
+      if (amountInput) amountInput.value = "";
+
+      showAlert(
+        "Demo account successfully reset to initial ₹ 10,000.00 balance.",
+        "success"
+      );
     });
   }
 });
